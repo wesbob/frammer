@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Frámmer</title>
+<title>Shed Framer</title>
 <link rel="artifact-thumbnail" href="thumb.png">
 <meta name="description" content="A pencil-and-paper 3D framing planner for sheds and lean-tos, using real big-box lumber sizes.">
-<meta property="og:title" content="Frámmer">
+<meta property="og:title" content="Shed Framer">
 <meta property="og:description" content="A pencil-and-paper 3D framing planner for sheds and lean-tos, using real big-box lumber sizes.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://wesbob.github.io/frammer/">
 <meta property="og:image" content="https://wesbob.github.io/frammer/thumb.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%94%A8%3C/text%3E%3C/svg%3E">
-<meta name="claude:search" content="Frámmer (Frammer) is a 3D framing planner for sheds and lean-tos that uses real big-box lumber sizes, from 2x4s to 6x6 posts. You drag boards onto a graph-paper ground, snap them together, spin and zoom the model, measure with a tape tool and get a cut list and shopping list. It is drawn like a pencil sketch on off-white paper, a bit like a friendly Blender or SketchUp for carpentry.">
+<meta name="claude:search" content="Shed Framer is a 3D framing planner for sheds and lean-tos that uses real big-box lumber sizes, from 2x4s to 6x6 posts. You drag boards onto a graph-paper ground, snap them together, spin and zoom the model, measure with a tape tool and get a cut list and shopping list. It is drawn like a pencil sketch on off-white paper, a bit like a friendly Blender or SketchUp for carpentry.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -131,7 +131,7 @@ td.n,th.n{text-align:right}
 <body>
 <div id="app">
 <header id="bar">
- <h1>Frámmer</h1>
+ <h1>Shed Framer</h1>
  <div class="menu" id="mLumber"><button class="b mb" aria-expanded="false">Lumber ▾</button>
   <div class="dd wide">
    <p class="note">Tap a length to add it, or drag it straight onto the paper. Sizes are actual big-box dimensions.</p>
@@ -950,7 +950,7 @@ function renderSheet(){
  h+=`<div class="kpis"><div class="acc"><b>${boards}</b>boards to buy</div><div><b>${Math.round(lf)}</b>linear ft bought</div><div><b>${lf?Math.round(used/lf*100):0}%</b>used after cuts</div><div><b>${pieces.length}</b>pieces cut</div></div>`;
  warn.forEach(w=>h+=`<div class="warn">${esc(w)}</div>`);
  h+=`<h3>Shopping list</h3><table><thead><tr><th>Size</th><th>Stock length</th><th class="n">Qty</th><th class="n">Offcut</th></tr></thead><tbody>`;
- let txt='FRÁMMER LUMBER LIST\n\nBUY\n';
+ let txt='SHED FRAMER LUMBER LIST\n\nBUY\n';
  for(const[size,a]of Object.entries(buy))for(const b of a){h+=`<tr><td>${esc(size)}</td><td>${b.over?'special order / splice':esc(fmtIn(b.len))}</td><td class="n">${b.qty}</td><td class="n">${esc(fmtIn(b.waste))}</td></tr>`;txt+=`${b.qty} × ${size} @ ${fmtIn(b.len)}\n`}
  h+=`</tbody></table><h3>Cuts</h3><table><thead><tr><th>Size</th><th>Cut</th><th class="n">Qty</th><th>Notes</th></tr></thead><tbody>`;
  txt+='\nCUTS\n';
@@ -1102,9 +1102,9 @@ async function libraryDialog(){
 }
 
 /* ---------- export / import ---------- */
-function exportText(){return JSON.stringify({app:'Frammer',version:1,name:curBuild?curBuild.name:'',exported:new Date().toISOString(),build:JSON.parse(ser())},null,1)}
+function exportText(){return JSON.stringify({app:'Shed Framer',version:1,name:curBuild?curBuild.name:'',exported:new Date().toISOString(),build:JSON.parse(ser())},null,1)}
 async function exportFile(){
- closeMenus();const name=(curBuild&&curBuild.name||'frammer-build').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'frammer-build';
+ closeMenus();const name=(curBuild&&curBuild.name||'shed-framer-build').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'shed-framer-build';
  if(DL){try{await DL.save({filename:name+'.json',data:exportText()});toast('Exported '+name+'.json');return}catch(e){if(e&&e.code==='declined')return;if(e&&e.code==='rate_limited'){toast('One moment, then try again');return}}}
  if(!window.claude){try{const u=URL.createObjectURL(new Blob([exportText()],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=name+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Exported '+name+'.json');return}catch(e){}}
  copyDialog();
@@ -1116,9 +1116,9 @@ function copyDialog(){
  $('codeCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('codeTxt').value);toast('Copied')}catch(e){$('codeTxt').select();toast('Press Ctrl/⌘+C to copy')}};
 }
 function importData(txt){
- let d;try{d=JSON.parse(txt)}catch(e){toast('That isn’t a Frámmer build file');return false}
+ let d;try{d=JSON.parse(txt)}catch(e){toast('That isn’t a Shed Framer build file');return false}
  const b=d&&d.build?d.build:d;const s0=ser();
- if(!load(b)){load(s0);toast('That isn’t a Frámmer build file');return false}
+ if(!load(b)){load(s0);toast('That isn’t a Shed Framer build file');return false}
  commit(s0);curBuild=null;fitAll(false,'iso');toast('Imported'+(d.name?' “'+d.name+'”':''));return true;
 }
 function importDialog(){
