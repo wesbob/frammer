@@ -1,10 +1,10 @@
-# Frámmer
+# Shed Framer
 
 A pencil-and-paper 3D framing planner for simple builds like sheds and lean-tos.
 
 **Try it:** https://wesbob.github.io/frammer/
 
-![Frámmer screenshot](thumb.png)
+![Shed Framer screenshot](thumb.png)
 
 ## What it does
 
@@ -23,7 +23,7 @@ Saved builds live in your browser's local storage, so they stay on the device an
 
 ## Disclaimer
 
-Frámmer is a planning sketch tool, not an engineering tool. Check spans, loads and local building codes before you build.
+Shed Framer is a planning sketch tool, not an engineering tool. Check spans, loads and local building codes before you build.
 
 ## License
 
