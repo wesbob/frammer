@@ -81,6 +81,11 @@ h3{font:700 16px/1.2 "Kalam",cursive;margin:14px 0 6px}
 .lbl.ms i{display:block;font-style:normal;font-size:12px;color:var(--soft)}
 .dot{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border:2px solid var(--red);border-radius:50%;pointer-events:none;display:none}
 .dot.snap{background:var(--red)}
+#marq{position:absolute;border:1.5px dashed var(--blue);background:rgba(31,95,209,.08);pointer-events:none;display:none;z-index:2}
+.lbl.ms{pointer-events:auto}
+.mx{border:0;background:none;color:var(--red);font:700 16px/1 sans-serif;cursor:pointer;padding:0 0 0 6px;min-width:24px;min-height:24px}
+.mx:hover{color:var(--ink)}
+.lbl.end{font-size:13px;color:var(--blue);background:var(--paper2);border:1px solid var(--blue);border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center}
 #tip{position:absolute;pointer-events:none;display:none;background:var(--ink);color:var(--paper2);padding:3px 8px;border-radius:7px;font-size:14px;white-space:nowrap}
 #hud{position:absolute;left:10px;bottom:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;flex-wrap:wrap;align-items:flex-end}
 #hud > *{pointer-events:auto}
@@ -162,7 +167,8 @@ td.n,th.n{text-align:right}
   </div></div>
  <span class="div"></span>
  <div class="seg" role="group" aria-label="Tool">
-  <button class="b on" id="toolSel" title="Select and drag (V)">Move</button>
+  <button class="b" id="toolBox" title="Box select: drag on empty paper to pick boards (B)">Select</button>
+  <button class="b on" id="toolSel" title="Move boards, drag paper to spin (V)">Move</button>
   <button class="b" id="toolLift" title="Drag boards up and down (or hold Shift)">Lift</button>
   <button class="b" id="toolTape" title="Tape measure (M)">Tape</button>
  </div>
@@ -206,15 +212,26 @@ td.n,th.n{text-align:right}
     <li><span>Grab an assembly</span><span>double-click</span></li>
     <li><span>Pick several</span><span>Ctrl/⌘-click</span></li>
     <li><span>Measure</span><span>Tape, click 2 points</span></li>
+    <li><span>Remove a measurement</span><span>× on its label</span></li>
+    <li><span>Box select</span><span>Select tool, or Shift-drag on paper</span></li>
+    <li><span>Glue / unglue</span><span>⌘G / ⌘⇧G</span></li>
+    <li><span>One board from a glued group</span><span>Option-click</span></li>
    </ul>
    <h3>Keys</h3>
    <ul class="facts">
     <li><span>Turn 90°</span><span>R</span></li><li><span>Flat · edge · upright</span><span>F · E · U</span></li>
     <li><span>Copy</span><span>Ctrl+D</span></li><li><span>Remove</span><span>Delete</span></li>
     <li><span>Nudge</span><span>arrows</span></li><li><span>Raise / lower</span><span>PgUp / PgDn</span></li>
-    <li><span>Tape</span><span>M</span></li><li><span>Undo / redo</span><span>Ctrl+Z / Ctrl+Shift+Z</span></li>
+    <li><span>Tape</span><span>M</span></li><li><span>Box select tool</span><span>B</span></li><li><span>Undo / redo</span><span>Ctrl+Z / Ctrl+Shift+Z</span></li>
    </ul>
    <p class="note">The tip by your cursor shows the gap to the next board while dragging: 14-1/2" between studs means 16" on center.</p>
+  </div></div>
+ <div class="menu" id="mMusic"><button class="b mb ic" aria-expanded="false" aria-label="Music" title="Music">♪</button>
+  <div class="dd right" style="width:260px">
+   <h3 style="margin-top:2px">Shop radio</h3>
+   <p class="note">Mellow house, made live in your browser.</p>
+   <button class="b pri" id="musBtn" style="width:100%">Play music</button>
+   <div class="row"><label for="musVol">Volume</label><input type="range" id="musVol" min="0" max="100" value="50" style="flex:1"></div>
   </div></div>
  <span class="sp"></span>
  <button class="b pri" id="cutBtn">Cut list</button>
@@ -224,6 +241,7 @@ td.n,th.n{text-align:right}
  <div id="lbls"></div>
  <div class="dot" id="dot"></div>
  <div id="tip"></div>
+ <div id="marq"></div>
  <div id="views">
   <button class="b" data-v="fit">Fit</button>
   <button class="b" data-v="iso">3D</button>
@@ -349,8 +367,22 @@ function makeGeo(p){
   sh.moveTo(-r.oh,I.bot(-r.oh));sh.lineTo(0,I.bot(0));sh.lineTo(0,0);sh.lineTo(I.seat,0);sh.lineTo(r.run,I.bot(r.run));sh.lineTo(r.run,I.top(r.run));sh.lineTo(-r.oh,I.top(-r.oh));sh.closePath();
   const g=new THREE.ExtrudeGeometry(sh,{depth:S.t,bevelEnabled:false});g.translate(0,0,-S.t/2);p.len=I.len;return g;
  }
+ if(p.cA||p.cB){
+  const across=p.cX==='t',W=across?S.t:S.w,D=across?S.w:S.t,L=p.len,r=Math.PI/180;
+  const tA=Math.tan(Math.abs(p.cA||0)*r)*W,tB=Math.tan(Math.abs(p.cB||0)*r)*W;
+  const lb=p.cA<0?tA:0,lt=p.cA>0?tA:0,rb=p.cB<0?L-tB:L,rt=p.cB>0?L-tB:L;
+  const sh=new THREE.Shape();sh.moveTo(lb,0);sh.lineTo(rb,0);sh.lineTo(rt,W);sh.lineTo(lt,W);sh.closePath();
+  const g=new THREE.ExtrudeGeometry(sh,{depth:D,bevelEnabled:false});g.translate(-L/2,-W/2,-D/2);
+  if(across)g.rotateX(Math.PI/2);
+  return g;
+ }
  return new THREE.BoxGeometry(p.len,S.w,S.t);
 }
+function cutsOk(len,size,cA,cB,cX){const S=SIZES[size],W=cX==='t'?S.t:S.w,r=Math.PI/180;
+ const ta=Math.tan(Math.abs(cA||0)*r)*W,tb=Math.tan(Math.abs(cB||0)*r)*W;
+ // bottom and top edges must both keep positive length
+ const lb=cA<0?ta:0,lt=cA>0?ta:0,rb=cB<0?len-tb:len,rt=cB>0?len-tb:len;return rb-lb>.25&&rt-lt>.25}
+function cutNote(p){if(!(p.cA||p.cB))return'';const a=v=>v?Math.abs(v)+'°':'square';return`ends ${a(p.cA)} / ${a(p.cB)} across the ${p.cX==='t'?'narrow':'wide'} face, length to long point`}
 function build(p){
  if(p.obj){gPieces.remove(p.obj);p.obj.children.forEach(o=>o.geometry.dispose())}
  const geo=makeGeo(p),mesh=new THREE.Mesh(geo,MAT.n);mesh.userData.p=p;
@@ -377,12 +409,13 @@ function seatBox(p,out=new THREE.Box3()){ // rafter seat footprint, world
 }
 function newPiece(o){
  const p=Object.assign({id:nextId++,kind:'board',size:'2x4',len:96,o:'edge',yaw:0,p:[0,0,0],g:0},o);
+ if(o.gl===undefined)p.gl=p.g||0;
  if(p.kind==='rafter')p.r=Object.assign({pitch:6,run:47.25,oh:12,seat:3.5},o.r||{});
  pieces.push(p);build(p);return p;
 }
 function setMin(p,x,y,z){const b=box(p);if(x!=null)p.p[0]+=x-b.min.x;if(y!=null)p.p[1]+=y-b.min.y;if(z!=null)p.p[2]+=z-b.min.z;place(p)}
 function removePiece(p){gPieces.remove(p.obj);p.obj.children.forEach(o=>o.geometry.dispose());pieces=pieces.filter(q=>q!==p);sel.delete(p);if(hover===p)hover=null}
-const ser=()=>JSON.stringify({v:1,pieces:pieces.map(p=>({id:p.id,kind:p.kind,size:p.size,len:p.len,o:p.o,yaw:p.yaw,p:p.p.map(v=>+v.toFixed(4)),g:p.g,r:p.r,role:p.role||undefined})),measures,walls,nextId,nextGroup});
+const ser=()=>JSON.stringify({v:1,pieces:pieces.map(p=>({id:p.id,kind:p.kind,size:p.size,len:p.len,o:p.o,yaw:p.yaw,p:p.p.map(v=>+v.toFixed(4)),g:p.g,gl:p.gl||undefined,r:p.r,role:p.role||undefined,cA:p.cA||undefined,cB:p.cB||undefined,cX:p.cX||undefined})),measures,walls,nextId,nextGroup});
 function load(json){
  let d;try{d=typeof json==='string'?JSON.parse(json):json}catch(e){return false}
  if(!d||!Array.isArray(d.pieces))return false;
@@ -552,7 +585,7 @@ function drawMeasures(){
   let side=new THREE.Vector3().crossVectors(dir,Math.abs(dir.y)>.9?new THREE.Vector3(1,0,0):Y).normalize().multiplyScalar(2.5);
   const seg=[m.a,m.b,m.a.clone().add(side),m.a.clone().sub(side),m.b.clone().add(side),m.b.clone().sub(side)];
   gMeasure.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(seg),mat));
-  addLabel('ms',m.a.clone().add(m.b).multiplyScalar(.5),measureText(m.a,m.b));
+  addLabel('ms',m.a.clone().add(m.b).multiplyScalar(.5),measureText(m.a,m.b)+(m.live?'':`<button class="mx" data-mi="${all.indexOf(m)}" aria-label="Remove this measurement" title="Remove">×</button>`));
  }
 }
 function tapeClick(e){
@@ -568,6 +601,7 @@ function tapeMove(e){
  if(tape){tapePrev=pk.v;drawMeasures();showTip(e,fmt(tape.a.distanceTo(pk.v)))}
 }
 
+$('lbls').addEventListener('click',e=>{const b=e.target.closest('.mx');if(!b)return;const i=+b.dataset.mi;if(measures[i])act(()=>measures.splice(i,1))});
 /* ---------- pointer events ---------- */
 const cv=renderer.domElement;
 cv.addEventListener('pointerdown',e=>{
@@ -579,15 +613,33 @@ cv.addEventListener('pointerdown',e=>{
   if(p&&walls[p.g]){const o=pendingOp;endPending();addOpening(p.g,o)}else toast(p?'That board isn’t part of a stud wall. Pick a wall made with Build ▾ Add wall.':'Click on a wall');
   controls.enabled=false;setTimeout(()=>controls.enabled=true,0);return}
  if(hs.length){
-  const p=hs[0].object.userData.p,add=e.ctrlKey||e.metaKey;
-  if(add){if(sel.has(p))sel.delete(p);else sel.add(p);select([],true);return}
-  if(!sel.has(p))select([p]);
+  const p=hs[0].object.userData.p,add=e.ctrlKey||e.metaKey,set=e.altKey?[p]:glueSet(p);
+  if(add){const all=set.every(q=>sel.has(q));set.forEach(q=>all?sel.delete(q):sel.add(q));select([],true);return}
+  const already=set.every(q=>sel.has(q))&&sel.size>set.length;
+  if(!set.every(q=>sel.has(q)))select(set);
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
-  startDrag(e,hs[0].point,[...sel]);
+  startDrag(e,hs[0].point,[...sel]);if(already)drag.clickSet=set;
+ }else if(tool==='select'||e.shiftKey){
+  const r=stage.getBoundingClientRect();marq={x0:e.clientX-r.left,y0:e.clientY-r.top,x1:e.clientX-r.left,y1:e.clientY-r.top,add:e.shiftKey||e.ctrlKey||e.metaKey};
+  controls.enabled=false;try{cv.setPointerCapture(e.pointerId)}catch(_){}drawMarq();
  }
 },{capture:true});
+const glueSet=p=>p.gl?pieces.filter(q=>q.gl===p.gl):[p];
+let marq=null;
+function drawMarq(){const m=$('marq');if(!marq){m.style.display='none';return}const x=Math.min(marq.x0,marq.x1),y=Math.min(marq.y0,marq.y1);
+ Object.assign(m.style,{display:'block',left:x+'px',top:y+'px',width:Math.abs(marq.x1-marq.x0)+'px',height:Math.abs(marq.y1-marq.y0)+'px'})}
+function endMarq(){
+ const x0=Math.min(marq.x0,marq.x1),x1=Math.max(marq.x0,marq.x1),y0=Math.min(marq.y0,marq.y1),y1=Math.max(marq.y0,marq.y1),add=marq.add;
+ marq=null;drawMarq();controls.enabled=true;
+ if(x1-x0<4&&y1-y0<4){if(!add)select([]);return}
+ const cr=cv.getBoundingClientRect(),sr=stage.getBoundingClientRect(),ox=cr.left-sr.left,oy=cr.top-sr.top,got=new Set();
+ for(const p of pieces){const c=box(p).getCenter(new THREE.Vector3()),q=toScreen(c),sx=q.x+ox,sy=q.y+oy;
+  if(q.z<1&&sx>=x0&&sx<=x1&&sy>=y0&&sy<=y1)glueSet(p).forEach(g=>got.add(g))}
+ select([...got],add);if(got.size)toast(sel.size+' board'+(sel.size===1?'':'s')+' selected');
+}
 cv.addEventListener('pointermove',e=>{
  if(drag){moveDrag(e);return}
+ if(marq){const r=stage.getBoundingClientRect();marq.x1=e.clientX-r.left;marq.y1=e.clientY-r.top;drawMarq();return}
  if(tool==='tape'){tapeMove(e);return}
  if(e.buttons)return;
  const hs=hitPieces(e),h=hs.length?hs[0].object.userData.p:null;
@@ -596,13 +648,14 @@ cv.addEventListener('pointermove',e=>{
 cv.addEventListener('pointerup',e=>{
  const click=downAt&&Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)<5;downAt=null;
  if(tool==='tape'){controls.enabled=true;if(click)tapeClick(e);return}
- if(drag){endDrag();return}
+ if(marq){endMarq();return}
+ if(drag){const d=drag;endDrag();if(click&&d.clickSet&&!d.moved)select(d.clickSet);return}
  if(click&&!e.ctrlKey&&!e.metaKey&&!hitPieces(e).length&&sel.size)select([]);
 });
-cv.addEventListener('pointercancel',()=>{if(drag){drag.list.forEach((p,i)=>{p.p=[...drag.p0[i]];place(p)});drag.moved=false;endDrag()}controls.enabled=true});
+cv.addEventListener('pointercancel',()=>{if(marq){marq=null;drawMarq()}if(drag){drag.list.forEach((p,i)=>{p.p=[...drag.p0[i]];place(p)});drag.moved=false;endDrag()}controls.enabled=true});
 cv.addEventListener('pointerleave',()=>{if(hover){const o=hover;hover=null;paint(o)}dot.style.display='none'});
 cv.addEventListener('dblclick',e=>{
- if(tool!=='move'&&tool!=='lift')return;const hs=hitPieces(e);if(!hs.length)return;const p=hs[0].object.userData.p;
+ if(tool==='tape')return;const hs=hitPieces(e);if(!hs.length)return;const p=hs[0].object.userData.p;
  if(p.g)select(pieces.filter(q=>q.g===p.g));
 });
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -623,15 +676,18 @@ function orientSel(o){
 function dupSel(dir){
  if(!sel.size)return;const list=[...sel],gb=groupBox(list),sz=gb.getSize(new THREE.Vector3());
  let off;if(dir)off=dir;else off=sz.x<=sz.z?new THREE.Vector3(16,0,0):new THREE.Vector3(0,0,16);
- let made=[];act(()=>{const gmap={};made=list.map(p=>{const g=p.g?(gmap[p.g]=gmap[p.g]||nextGroup++):0;if(p.g&&walls[p.g]&&!walls[g])walls[g]=JSON.parse(JSON.stringify(walls[p.g]));return newPiece({kind:p.kind,size:p.size,len:p.len,o:p.o,yaw:p.yaw,role:p.role,p:[p.p[0]+off.x,p.p[1]+off.y,p.p[2]+off.z],g,r:p.r&&{...p.r}})})});
+ let made=[];act(()=>{const gmap={},lmap={};made=list.map(p=>{const g=p.g?(gmap[p.g]=gmap[p.g]||nextGroup++):0,gl=p.gl?(lmap[p.gl]=lmap[p.gl]||nextGroup++):0;if(p.g&&walls[p.g]&&!walls[g])walls[g]=JSON.parse(JSON.stringify(walls[p.g]));return newPiece({kind:p.kind,size:p.size,len:p.len,o:p.o,yaw:p.yaw,role:p.role,gl,cA:p.cA,cB:p.cB,cX:p.cX,p:[p.p[0]+off.x,p.p[1]+off.y,p.p[2]+off.z],g,r:p.r&&{...p.r}})})});
  select(made);
 }
 function repeatSel(ax,oc,count){
  if(!sel.size||count<1)return;const list=[...sel];const made=[];
- act(()=>{for(let k=1;k<=count;k++){const off=[0,0,0];off[ax]=oc*k;
-  list.forEach(p=>made.push(newPiece({kind:p.kind,size:p.size,len:p.len,o:p.o,yaw:p.yaw,p:[p.p[0]+off[0],p.p[1]+off[1],p.p[2]+off[2]],g:p.g,r:p.r&&{...p.r}})))}});
+ act(()=>{for(let k=1;k<=count;k++){const off=[0,0,0];off[ax]=oc*k;const gmap={},lmap={};
+  list.forEach(p=>{const g=p.g&&walls[p.g]?(gmap[p.g]=gmap[p.g]||nextGroup++):p.g,gl=p.gl?(lmap[p.gl]=lmap[p.gl]||nextGroup++):0;if(g!==p.g&&!walls[g])walls[g]=JSON.parse(JSON.stringify(walls[p.g]));
+   made.push(newPiece({kind:p.kind,size:p.size,len:p.len,o:p.o,yaw:p.yaw,role:p.role,gl,cA:p.cA,cB:p.cB,cX:p.cX,p:[p.p[0]+off[0],p.p[1]+off[1],p.p[2]+off[2]],g,r:p.r&&{...p.r}}))})}});
  toast('Added '+made.length+' copies, '+fmtIn(oc)+' on center');
 }
+function glueSel(){if(sel.size<2){toast('Pick two or more boards to glue');return}const id=nextGroup++;act(()=>sel.forEach(p=>p.gl=id));toast('Glued '+sel.size+' boards. Click any of them to grab them all.')}
+function unglueSel(){if(![...sel].some(p=>p.gl)){toast('Nothing glued in this selection');return}const n=sel.size;act(()=>sel.forEach(p=>p.gl=0));toast('Unglued. Boards now move one at a time.')}
 function delSel(){if(!sel.size)return;act(()=>[...sel].forEach(removePiece));select([])}
 function nudge(dx,dy,dz){if(!sel.size)return;act(()=>sel.forEach(p=>{p.p[0]+=dx;p.p[1]+=dy;p.p[2]+=dz;place(p)}))}
 function dropPos(){
@@ -715,8 +771,8 @@ function makeWallPieces(g){
 function rebuildWall(g){ // regenerate in place, keeping the wall where it is
  const old=pieces.filter(p=>p.g===g),anc=old.find(p=>p.role==='a');
  if(!anc){toast('This wall lost its end stud, so it can’t be rebuilt.');return null}
- const yaw=anc.yaw,ab=box(anc);old.forEach(removePiece);
- const out=makeWallPieces(g),na=out.find(p=>p.role==='a');
+ const yaw=anc.yaw,ab=box(anc),gl0=anc.gl||0;old.forEach(removePiece);
+ const out=makeWallPieces(g),na=out.find(p=>p.role==='a');out.forEach(p=>p.gl=gl0);
  for(const p of out){for(let k=0;k<yaw;k++){const t=p.p[0];p.p[0]=p.p[2];p.p[2]=-t}p.yaw=(p.yaw+yaw)%4;place(p)}
  const nb=box(na);out.forEach(p=>{p.p[0]+=ab.min.x-nb.min.x;p.p[1]+=ab.min.y-nb.min.y;p.p[2]+=ab.min.z-nb.min.z;place(p)});
  return out;
@@ -775,6 +831,7 @@ function rebuildPieceLabels(){
  const list=showLbl?pieces:sel.size<=8?[...sel]:[];
  if(list.length>260&&showLbl){[...sel].forEach(addPL);return}
  list.forEach(addPL);
+ if(sel.size===1){const p=[...sel][0];if(p.kind!=='rafter'){for(const[t,x]of[['A',-1],['B',1]]){const v=new THREE.Vector3(x*(p.len/2+3),0,0).applyMatrix4(p.obj.matrixWorld);const L=addLabel('end',v,t);pieceLabels.push(L)}}}
  const wg=sel.size>1&&wallOf([...sel]);
  if(wg){const a=pieces.find(p=>p.g===wg&&p.role==='a');if(a){const b=box(a),c=b.getCenter(new THREE.Vector3());c.y=b.min.y+12;const L=addLabel('pc sel',c,'wall start ▸');pieceLabels.push(L)}}
 }
@@ -831,7 +888,8 @@ function renderSide(){
  const wg=list.length>1?wallOf(list):0;
  const one=list.length===1?list[0]:null;
  el.classList.toggle('min',panelMin);
- let h=`<div class="ph"><h2>${one?esc(pieceName(one)):wg?'Stud wall':list.length+' pieces'}</h2><button class="b ic" id="pMin" aria-label="${panelMin?'Expand':'Collapse'} panel" title="${panelMin?'Expand':'Collapse'}">${panelMin?'▸':'▾'}</button><button class="b ic" id="pX" aria-label="Deselect" title="Deselect (Esc)">×</button></div>`;
+ const glued=list.length>1&&list[0].gl&&list.every(p=>p.gl===list[0].gl);
+ let h=`<div class="ph"><h2>${one?esc(pieceName(one)):wg?'Stud wall':glued?'Glued group · '+list.length:list.length+' pieces'}</h2><button class="b ic" id="pMin" aria-label="${panelMin?'Expand':'Collapse'} panel" title="${panelMin?'Expand':'Collapse'}">${panelMin?'▸':'▾'}</button><button class="b ic" id="pX" aria-label="Deselect" title="Deselect (Esc)">×</button></div>`;
  if(one){
   const S=SIZES[one.size];
   h+=`<p class="note">Actual ${fmtIn(S.t)} × ${fmtIn(S.w)}</p>`;
@@ -842,6 +900,11 @@ function renderSide(){
    <div class="chips">${S.stock.map(v=>`<button class="chip" data-len="${v}">${esc(fmtIn(v))}</button>`).join('')}</div>`;
    const stock=S.stock.find(v=>v>=one.len-1e-6);
    h+=stock?`<p class="note">Buy a ${esc(fmtIn(stock))} ${esc(one.size)}${stock-one.len>0.06?', cut off '+esc(fmtIn(stock-one.len)):', no cut'}.</p>`:`<div class="warn">Longer than the longest ${esc(one.size)} stocked (${esc(fmtIn(S.stock[S.stock.length-1]))}). You'd need to splice it over a support.</div>`;
+   h+=`<h3>End cuts</h3><p class="note">Angle each end, measured from square. The tags A and B on the board show which end is which. Cut length stays the long point.</p>
+   <div class="row"><label for="cA">End A</label><input class="in sm" id="cA" type="number" min="-60" max="60" step="0.5" value="${+(one.cA||0)}"> °<button class="b ic" data-flip="cA" title="Flip which edge is long" aria-label="Flip end A">⇅</button></div>
+   <div class="row"><label for="cB">End B</label><input class="in sm" id="cB" type="number" min="-60" max="60" step="0.5" value="${+(one.cB||0)}"> °<button class="b ic" data-flip="cB" title="Flip which edge is long" aria-label="Flip end B">⇅</button></div>
+   <div class="row"><label for="cX">Across the</label><select class="in" id="cX" style="width:170px"><option value="w"${one.cX!=='t'?' selected':''}>wide face (miter)</option><option value="t"${one.cX==='t'?' selected':''}>narrow face (bevel)</option></select></div>
+   <div class="chips">${[0,15,22.5,30,45].map(v=>`<button class="chip" data-both="${v}">${v?v+'° both':'Square both'}</button>`).join('')}</div>`;
   }
  }
  if(one&&walls[one.g])h+=`<div class="row"><button class="b pri" id="pWall">Edit this wall &amp; openings</button></div>`;
@@ -859,6 +922,7 @@ function renderSide(){
  <input class="in sm" id="rN" type="number" min="1" max="60" value="6" aria-label="How many copies"> copies</div>
  <div class="row"><button class="b" data-rep="0">→ left–right</button><button class="b" data-rep="2">→ back–front</button></div>
  <div class="row"><button class="b" data-rep="-0">← left–right</button><button class="b" data-rep="-2">← back–front</button></div>`;
+ if(list.length>1||list.some(p=>p.gl)){h+=`<h3>Glue</h3><p class="note">Glued boards move, turn and copy as one. Option/Alt-click grabs a single board out of a glued group.</p><div class="row">${list.length>1&&!glued?`<button class="b pri" id="pGlue" title="Ctrl/⌘+G">Glue together</button>`:''}${list.some(p=>p.gl)?`<button class="b" id="pUnglue" title="Ctrl/⌘+Shift+G">Unglue</button>`:''}</div>`}
  h+=`<h3>&nbsp;</h3><div class="row"><button class="b" id="pDup" title="Ctrl+D">Copy</button><button class="b del" id="pDel" title="Delete">Remove</button><button class="b" id="pNone">Done</button></div>`;
  el.innerHTML=h;bindSide(list,one);if(wg)bindWall(wg);
  if(one&&walls[one.g])$('pWall').onclick=()=>select(pieces.filter(p=>p.g===one.g));
@@ -887,15 +951,24 @@ function bindSide(list,one){
  const el=$('side'),q=s=>el.querySelector(s);
  el.querySelectorAll('[data-or]').forEach(b=>b.onclick=()=>orientSel(b.dataset.or));
  q('#pMin').onclick=()=>{panelMin=!panelMin;renderSide()};q('#pX').onclick=()=>select([]);
- q('#pRot').onclick=rotateSel;q('#pDup').onclick=()=>dupSel();q('#pDel').onclick=delSel;q('#pNone').onclick=()=>select([]);
+ q('#pRot').onclick=rotateSel;if(q('#pGlue'))q('#pGlue').onclick=glueSel;if(q('#pUnglue'))q('#pUnglue').onclick=unglueSel;q('#pDup').onclick=()=>dupSel();q('#pDel').onclick=delSel;q('#pNone').onclick=()=>select([]);
  el.querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>{const neg=b.dataset.rep.startsWith('-');repeatSel(+b.dataset.rep.replace('-',''),(neg?-1:1)*+q('#rOC').value,Math.min(60,Math.max(1,+q('#rN').value|0)))});
  const posIn=(id,ax)=>{const i=q(id);i.onchange=()=>{const v=parseLen(i.value);if(isNaN(v)){i.value=fmt(groupBox(list).min[ax]);return}
   act(()=>{const d=v-groupBox(list).min[ax];list.forEach(p=>{p.p['xyz'.indexOf(ax)]+=d;place(p)})})}};
  posIn('#px','x');posIn('#pz','z');posIn('#py','y');
  if(!one)return;
  q('#pSize').onchange=e=>act(()=>{const b=box(one);one.size=e.target.value;build(one);setMin(one,b.min.x,b.min.y,b.min.z)});
- const setLen=v=>{if(isNaN(v)||v<1||v>480){toast('Enter a length like 8\' or 92 5/8');renderSide();return}act(()=>{const b=box(one);one.len=v;build(one);setMin(one,b.min.x,b.min.y,b.min.z)})};
+ const setLen=v=>{if(!isNaN(v)&&one.kind!=='rafter'&&!cutsOk(v,one.size,one.cA,one.cB,one.cX)){toast('Too short for those end angles');renderSide();return}if(isNaN(v)||v<1||v>480){toast('Enter a length like 8\' or 92 5/8');renderSide();return}act(()=>{const b=box(one);one.len=v;build(one);setMin(one,b.min.x,b.min.y,b.min.z)})};
  if(one.kind!=='rafter'){q('#pLen').onchange=e=>setLen(parseLen(e.target.value));el.querySelectorAll('[data-len]').forEach(b=>b.onclick=()=>setLen(+b.dataset.len))}
+ if(one.kind!=='rafter'){
+  const setCuts=(a,b,x)=>{a=Math.max(-60,Math.min(60,+a||0));b=Math.max(-60,Math.min(60,+b||0));
+   if(!cutsOk(one.len,one.size,a,b,x)){toast('Those angles cross over on a board this short');renderSide();return}
+   act(()=>{const bx=box(one);one.cA=a;one.cB=b;one.cX=x;build(one);setMin(one,bx.min.x,bx.min.y,bx.min.z)})};
+  q('#cA').onchange=()=>setCuts(q('#cA').value,one.cB,one.cX);q('#cB').onchange=()=>setCuts(one.cA,q('#cB').value,one.cX);
+  q('#cX').onchange=()=>setCuts(one.cA,one.cB,q('#cX').value);
+  el.querySelectorAll('[data-flip]').forEach(b=>b.onclick=()=>{const k=b.dataset.flip;setCuts(k==='cA'?-(one.cA||0):one.cA,k==='cB'?-(one.cB||0):one.cB,one.cX)});
+  el.querySelectorAll('[data-both]').forEach(b=>b.onclick=()=>{const v=+b.dataset.both;setCuts(v,v,one.cX)});
+ }
  else{
   const rset=(k,v)=>{if(isNaN(v)||v<0||v>400){renderSide();return}act(()=>{const keep=one.p.slice();one.r[k]=v;build(one);one.p=keep;place(one)})};
   const rp=q('#rP');rp.oninput=()=>{one.r.pitch=+rp.value;build(one);rebuildPieceLabels();const lab=el.querySelector('label[for=rP]');lab.innerHTML='Pitch <b>'+rp.value+'/12</b>'};
@@ -912,8 +985,8 @@ function overallHTML(){
 function cutData(){
  const cuts={},warn=[];
  for(const p of pieces){
-  const key=p.size+'|'+p.kind+'|'+p.len.toFixed(3)+(p.kind==='rafter'?'|'+p.r.pitch:'')+'|'+(['a','bp'].includes(p.role)?'':p.role||'');
-  (cuts[key]=cuts[key]||{size:p.size,kind:p.kind,len:p.len,role:['a','bp'].includes(p.role)?'':p.role,pitch:p.r&&p.r.pitch,qty:0,info:p.kind==='rafter'?rafterInfo(p):null}).qty++;
+  const key=p.size+'|'+p.kind+'|'+p.len.toFixed(3)+(p.kind==='rafter'?'|'+p.r.pitch:'')+'|'+(['a','bp'].includes(p.role)?'':p.role||'')+'|'+(p.cA||0)+'|'+(p.cB||0)+'|'+(p.cA||p.cB?p.cX||'w':'');
+  (cuts[key]=cuts[key]||{size:p.size,kind:p.kind,len:p.len,cut:cutNote(p),role:['a','bp'].includes(p.role)?'':p.role,pitch:p.r&&p.r.pitch,qty:0,info:p.kind==='rafter'?rafterInfo(p):null}).qty++;
  }
  const rows=Object.values(cuts).sort((a,b)=>Object.keys(SIZES).indexOf(a.size)-Object.keys(SIZES).indexOf(b.size)||b.len-a.len);
  const buy={};
@@ -954,8 +1027,8 @@ function renderSheet(){
  for(const[size,a]of Object.entries(buy))for(const b of a){h+=`<tr><td>${esc(size)}</td><td>${b.over?'special order / splice':esc(fmtIn(b.len))}</td><td class="n">${b.qty}</td><td class="n">${esc(fmtIn(b.waste))}</td></tr>`;txt+=`${b.qty} × ${size} @ ${fmtIn(b.len)}\n`}
  h+=`</tbody></table><h3>Cuts</h3><table><thead><tr><th>Size</th><th>Cut</th><th class="n">Qty</th><th>Notes</th></tr></thead><tbody>`;
  txt+='\nCUTS\n';
- for(const r of rows){const note=r.kind==='rafter'?`${r.pitch}/12 rafter · plumb cuts ${r.info.deg.toFixed(1)}° · birdsmouth ${fmtIn(r.info.seat)} seat / ${fmtIn(r.info.heel)} heel`:r.role&&ROLE[r.role]&&!['a','bp'].includes(r.role)?ROLE[r.role]+(r.role==='h'?'s (pair up, 1/2" ply spacer in 2x4 walls)':'s'):'square cut';
-  h+=`<tr><td>${esc(r.size)}</td><td>${esc(fmt(r.len))}</td><td class="n">${r.qty}</td><td>${esc(note)}</td></tr>`;txt+=`${r.qty} × ${r.size} @ ${fmt(r.len)} — ${note}\n`}
+ for(const r of rows){const note=r.kind==='rafter'?`${r.pitch}/12 rafter · plumb cuts ${r.info.deg.toFixed(1)}° · birdsmouth ${fmtIn(r.info.seat)} seat / ${fmtIn(r.info.heel)} heel`:r.role&&ROLE[r.role]&&!['a','bp'].includes(r.role)?ROLE[r.role]+(r.role==='h'?'s (pair up, 1/2" ply spacer in 2x4 walls)':'s'):'square cut';const note2=r.cut?(note==='square cut'?r.cut:note+' · '+r.cut):note;
+  h+=`<tr><td>${esc(r.size)}</td><td>${esc(fmt(r.len))}</td><td class="n">${r.qty}</td><td>${esc(note2)}</td></tr>`;txt+=`${r.qty} × ${r.size} @ ${fmt(r.len)} — ${note2}\n`}
  h+=`</tbody></table><p class="note">Buying plan packs cuts onto stock boards longest first, allowing 1/8" per saw kerf. Lengths are what Home Depot and Lowe's commonly stock; check your store, and add 10% for crooked boards. Rafter length is measured along the top edge, tail to ridge. Posts are drawn sitting on grade; add embed depth if you bury them.</p>`;
  $('sheetPg').innerHTML=h;bindSheet(txt);
 }
@@ -977,9 +1050,11 @@ function refresh(){
  pieces.forEach(paint);drawMeasures();rebuildPieceLabels();renderSide();updateStat();updUndo();
 }
 function setTool(t){tool=t;tape=null;tapePrev=null;dot.style.display='none';hideTip();drawMeasures();
- $('toolSel').classList.toggle('on',t==='move');$('toolLift').classList.toggle('on',t==='lift');$('toolTape').classList.toggle('on',t==='tape');
+ controls.mouseButtons.RIGHT=t==='select'?THREE.MOUSE.ROTATE:THREE.MOUSE.PAN;
+ $('hint').textContent=t==='select'?'Drag on empty paper to box-select · right-drag to spin · scroll to zoom · Shift adds to the selection':HINT0;
+ $('toolBox').classList.toggle('on',t==='select');$('toolSel').classList.toggle('on',t==='move');$('toolLift').classList.toggle('on',t==='lift');$('toolTape').classList.toggle('on',t==='tape');
  cv.style.cursor=t==='tape'?'crosshair':'default'}
-$('toolSel').onclick=()=>setTool('move');$('toolLift').onclick=()=>setTool('lift');$('toolTape').onclick=()=>setTool('tape');
+const HINT0=$('hint').textContent;$('toolBox').onclick=()=>setTool('select');$('toolSel').onclick=()=>setTool('move');$('toolLift').onclick=()=>setTool('lift');$('toolTape').onclick=()=>setTool('tape');
 $('clrTape').onclick=()=>{closeMenus();if(measures.length)act(()=>{measures=[]})};
 $('undo').onclick=undo;$('redo').onclick=redo;
 const tog=(id,get,set)=>{$(id).onclick=()=>{set(!get());$(id).classList.toggle('on',get())}};
@@ -1047,7 +1122,7 @@ function wantOpening(type){
  pendingOp=o;setTool('move');cv.style.cursor='copy';
  $('hint').textContent=`Click the wall that gets the ${type}. Esc cancels.`;$('hint').style.display='block';toast(`Click a wall for the ${type}`);
 }
-function endPending(){pendingOp=null;cv.style.cursor='default';$('hint').textContent=HINT;$('hint').style.display=''}
+function endPending(){pendingOp=null;cv.style.cursor='default';$('hint').textContent=tool==='select'?$('hint').textContent:HINT;$('hint').style.display=''}
 const HINT=$('hint').textContent;
 $('bDoor').onclick=()=>wantOpening('door');$('bWin').onclick=()=>wantOpening('window');
 
@@ -1132,6 +1207,58 @@ function importDialog(){
 }
 $('fSave').onclick=saveDialog;$('fLib').onclick=libraryDialog;$('fExp').onclick=exportFile;$('fImp').onclick=importDialog;$('fCode').onclick=()=>{closeMenus();copyDialog()};
 
+/* ---------- ambient house music (synthesized, no audio files) ---------- */
+const Music=(()=>{
+ let ctx=null,master,bus,delay,noise,timer=null,step=0,next=0,on=false,vol=0.5;
+ const BPM=120,S16=60/BPM/4,f=m=>440*2**((m-69)/12);
+ const CH=[[57,60,64,67,71],[50,53,57,60,64],[55,59,62,65,69],[48,52,55,59,62]]; // Am9 Dm9 G9 Cmaj9
+ const BASS=[33,38,31,36];
+ function init(){
+  ctx=new (window.AudioContext||window.webkitAudioContext)();
+  master=ctx.createGain();master.gain.value=0;const comp=ctx.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=3;
+  master.connect(comp).connect(ctx.destination);
+  bus=ctx.createGain();bus.connect(master);
+  delay=ctx.createDelay(1);delay.delayTime.value=S16*3;const fb=ctx.createGain();fb.gain.value=.38;const dl=ctx.createBiquadFilter();dl.type='lowpass';dl.frequency.value=2200;
+  const wet=ctx.createGain();wet.gain.value=.3;delay.connect(dl).connect(fb).connect(delay);dl.connect(wet).connect(master);
+  const b=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;noise=b;
+  document.addEventListener('visibilitychange',()=>{if(!on)return;if(document.hidden)ctx.suspend();else ctx.resume().then(()=>{next=ctx.currentTime+.05})});
+ }
+ const env=(g,t,a,peak,dec)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dec)};
+ function kick(t){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(115,t);o.frequency.exponentialRampToValueAtTime(42,t+.14);env(g,t,.003,.8,.38);o.connect(g).connect(bus);o.start(t);o.stop(t+.45)}
+ function nz(t,type,freq,q,peak,dec){const s=ctx.createBufferSource(),fl=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise;fl.type=type;fl.frequency.value=freq;fl.Q.value=q;env(g,t,.002,peak,dec);s.connect(fl).connect(g).connect(bus);s.start(t,Math.random()*.5);s.stop(t+dec+.05)}
+ function stab(t,ch){const fl=ctx.createBiquadFilter(),g=ctx.createGain();fl.type='lowpass';fl.Q.value=4;fl.frequency.setValueAtTime(1600,t);fl.frequency.exponentialRampToValueAtTime(380,t+.28);env(g,t,.004,.06,.32);
+  fl.connect(g);g.connect(bus);g.connect(delay);
+  for(const m of ch)for(const dt of[-7,7]){const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=f(m);o.detune.value=dt;o.connect(fl);o.start(t);o.stop(t+.4)}}
+ function pad(t,ch,dur){const fl=ctx.createBiquadFilter(),g=ctx.createGain();fl.type='lowpass';fl.frequency.value=900;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.018,t+1.2);g.gain.setValueAtTime(.018,t+dur-.6);g.gain.linearRampToValueAtTime(0,t+dur);fl.connect(g).connect(bus);
+  for(const m of ch){const o=ctx.createOscillator();o.type='triangle';o.frequency.value=f(m+12);o.connect(fl);o.start(t);o.stop(t+dur+.05)}}
+ function bass(t,m,dur){const o=ctx.createOscillator(),fl=ctx.createBiquadFilter(),g=ctx.createGain();o.type='triangle';o.frequency.value=f(m+12);fl.type='lowpass';fl.frequency.value=420;env(g,t,.01,.32,dur);o.connect(fl).connect(g).connect(bus);o.start(t);o.stop(t+dur+.05)}
+ function play16(s,t){
+  const n=s%16,bar=Math.floor(s/16),ci=Math.floor(s/32)%4,ch=CH[ci],intro=bar<2;
+  if(n%4===0&&!intro)kick(t);
+  if(n%4===2)nz(t,'highpass',7500,.7,.09,.09);else if(n%2===1)nz(t,'highpass',9000,.7,.025,.03);
+  if((n===4||n===12)&&!intro)nz(t,'bandpass',1700,.9,.16,.16);
+  if(n===3||n===10)stab(t,ch);
+  if(s%32===0)pad(t,ch,32*S16);
+  if(!intro&&[0,3,6,8,11,14].includes(n))bass(t,BASS[ci]+(n===11?12:0),S16*1.6);
+ }
+ function tick(){while(next<ctx.currentTime+.15){play16(step,next);next+=S16;step++}}
+ return{
+  get on(){return on},
+  play(){if(!ctx)init();ctx.resume();on=true;step=0;next=ctx.currentTime+.08;master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setValueAtTime(master.gain.value,ctx.currentTime);master.gain.linearRampToValueAtTime(vol*.5,ctx.currentTime+2);if(!timer)timer=setInterval(tick,25)},
+  stop(){if(!ctx)return;on=false;master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setValueAtTime(master.gain.value,ctx.currentTime);master.gain.linearRampToValueAtTime(0,ctx.currentTime+.5);setTimeout(()=>{if(!on){clearInterval(timer);timer=null}},600)},
+  vol(v){vol=v;if(ctx&&on){master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(v*.5,ctx.currentTime,.1)}}
+ };
+})();
+{
+ let v=.5;try{const s=localStorage.getItem('frammer.vol');if(s!=null)v=+s}catch(e){}
+ $('musVol').value=Math.round(v*100);Music.vol(v);
+ const upd=()=>{$('musBtn').textContent=Music.on?'Stop music':'Play music';$('mMusic').querySelector('.mb').classList.toggle('on',Music.on)};
+ $('musBtn').onclick=()=>{Music.on?Music.stop():Music.play();upd()};
+ $('musVol').oninput=()=>{const x=$('musVol').value/100;Music.vol(x);try{localStorage.setItem('frammer.vol',x)}catch(e){}};
+ upd();
+}
+
 /* keys */
 addEventListener('keydown',e=>{
  if(e.target.closest('input,select,textarea'))return;
@@ -1140,12 +1267,13 @@ addEventListener('keydown',e=>{
  if(mod&&k.toLowerCase()==='y'){e.preventDefault();redo();return}
  if(mod&&k.toLowerCase()==='d'){e.preventDefault();dupSel();return}
  if(mod&&k.toLowerCase()==='a'){e.preventDefault();select(pieces);return}
+ if(mod&&k.toLowerCase()==='g'){e.preventDefault();e.shiftKey?unglueSel():glueSel();return}
  if(mod)return;
  if(k==='Delete'||k==='Backspace'){e.preventDefault();delSel()}
  else if(k==='Escape'){if(pendingOp){endPending()}else if(tape){tape=null;tapePrev=null;drawMeasures();hideTip()}else if($('sheet').classList.contains('open'))$('sheet').classList.remove('open');else select([])}
  else if(k==='r'||k==='R')rotateSel();
  else if(k==='f')orientSel('flat');else if(k==='e')orientSel('edge');else if(k==='u')orientSel('up');
- else if(k==='m')setTool(tool==='tape'?'move':'tape');else if(k==='v')setTool('move');
+ else if(k==='m')setTool(tool==='tape'?'move':'tape');else if(k==='b')setTool(tool==='select'?'move':'select');else if(k==='v')setTool('move');
  else if(k==='ArrowLeft'&&sel.size){e.preventDefault();nudge(-inc,0,0)}else if(k==='ArrowRight'&&sel.size){e.preventDefault();nudge(inc,0,0)}
  else if(k==='ArrowUp'&&sel.size){e.preventDefault();nudge(0,0,-inc)}else if(k==='ArrowDown'&&sel.size){e.preventDefault();nudge(0,0,inc)}
  else if(k==='PageUp'&&sel.size){e.preventDefault();nudge(0,inc,0)}else if(k==='PageDown'&&sel.size){e.preventDefault();nudge(0,-inc,0)}
